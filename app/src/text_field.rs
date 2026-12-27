@@ -134,7 +134,7 @@ impl TextField {
         if self.content.is_empty() {
             (self.placeholder.to_string(), true)
         } else if self.masked {
-            ("â€¢".repeat(self.content.chars().count()), false)
+            ("•".repeat(self.content.chars().count()), false)
         } else {
             (self.content.to_string(), false)
         }
@@ -153,7 +153,7 @@ impl TextField {
         let char_count = self.content[..offset.min(self.content.len())]
             .chars()
             .count();
-        char_count * "â€¢".len_utf8()
+        char_count * '•'.len_utf8()
     }
 
     /// Inverse of [`Self::real_to_display_byte`].
@@ -161,7 +161,7 @@ impl TextField {
         if !self.masked {
             return display_offset.min(self.content.len());
         }
-        let char_index = display_offset / "â€¢".len_utf8();
+        let char_index = display_offset / '•'.len_utf8();
         match self.content.char_indices().nth(char_index) {
             Some((index, _)) => index,
             None => self.content.len(),
@@ -899,7 +899,7 @@ impl Render for TextField {
             .flex_row()
             .items_center()
             .key_context("TextField")
-            .track_focus(&self.focus_handle(cx))
+            .track_focus(&<Self as Focusable>::focus_handle(self, cx))
             .cursor(CursorStyle::IBeam)
             .text_color(theme.text_primary)
             .font_family(family)

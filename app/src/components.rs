@@ -6,14 +6,14 @@ use std::sync::Arc;
 
 use gpui::{
     div, ease_out_quint, img, prelude::*, px, relative, svg, Animation, AnimationExt as _, App,
-    ClickEvent, Hsla, Image, ImageFormat, ImageSource, Img, Pixels, Svg, Window,
+    Hsla, Image, ImageFormat, ImageSource, Img, MouseButton, MouseUpEvent, Pixels, Svg, Window,
 };
 
 use crate::assets::LOGO_PNG;
 use crate::text_field::TextField;
 use crate::theme::{Theme, FONT_UI};
 
-pub type BoxClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+pub type BoxClickHandler = Box<dyn Fn(&MouseUpEvent, &mut Window, &mut App) + 'static>;
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg()
@@ -108,7 +108,7 @@ pub fn avatar(
         })
     });
     let label = initials_for(issuer, account_name, icon_label);
-    let font_size = px(size.0 * 0.38);
+    let font_size = px(f32::from(size) * 0.38);
     div()
         .size(size)
         .flex_none()
@@ -131,7 +131,7 @@ pub fn avatar(
 
 fn button_shell<H>(on_click: H) -> gpui::Div
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     div()
         .flex()
@@ -146,7 +146,7 @@ where
         .font_family(FONT_UI)
         .text_size(px(14.0))
         .font_weight(gpui::FontWeight::MEDIUM)
-        .on_click(on_click)
+        .on_mouse_up(MouseButton::Left, on_click)
 }
 
 pub fn primary_button<H>(
@@ -157,7 +157,7 @@ pub fn primary_button<H>(
     on_click: H,
 ) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     let mut button = button_shell(on_click)
         .bg(theme.accent)
@@ -180,7 +180,7 @@ pub fn secondary_button<H>(
     on_click: H,
 ) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     let mut button = button_shell(on_click)
         .bg(theme.surface)
@@ -208,7 +208,7 @@ pub fn ghost_button<H>(
     on_click: H,
 ) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     let mut button = button_shell(on_click)
         .text_color(theme.text_secondary)
@@ -226,7 +226,7 @@ pub fn danger_button<H>(
     on_click: H,
 ) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     let mut button = button_shell(on_click)
         .bg(theme.danger)
@@ -240,7 +240,7 @@ where
 
 pub fn icon_button<H>(theme: Theme, icon_name: &str, color: Hsla, on_click: H) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     div()
         .size(px(30.0))
@@ -251,13 +251,13 @@ where
         .justify_center()
         .cursor_pointer()
         .hover(move |style| style.bg(theme.surface_hover))
-        .on_click(on_click)
+        .on_mouse_up(MouseButton::Left, on_click)
         .child(icon(icon_name, px(17.0), color))
 }
 
 pub fn toggle_switch<H>(theme: Theme, on: bool, on_click: H) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     let from_left = if on { 3.0 } else { 23.0 };
     let to_left = if on { 23.0 } else { 3.0 };
@@ -274,7 +274,7 @@ where
             theme.border_strong
         })
         .relative()
-        .on_click(on_click)
+        .on_mouse_up(MouseButton::Left, on_click)
         .child(
             div()
                 .absolute()
@@ -295,7 +295,7 @@ where
 
 pub fn checkbox<H>(theme: Theme, checked: bool, on_click: H) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     let mut box_div = div()
         .size(px(18.0))
@@ -306,7 +306,7 @@ where
         .items_center()
         .justify_center()
         .cursor_pointer()
-        .on_click(move |event, window, cx| {
+        .on_mouse_up(MouseButton::Left, move |event, window, cx| {
             cx.stop_propagation();
             on_click(event, window, cx);
         });
@@ -351,7 +351,7 @@ pub fn field_with_trailing<H>(
     on_trailing_click: H,
 ) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     div()
         .flex()
@@ -500,7 +500,7 @@ pub fn select_trigger<H>(
     on_click: H,
 ) -> impl IntoElement
 where
-    H: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    H: Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 {
     div()
         .flex()
@@ -518,7 +518,7 @@ where
         .text_size(px(14.0))
         .text_color(theme.text_primary)
         .hover(move |style| style.border_color(theme.border_strong))
-        .on_click(on_click)
+        .on_mouse_up(MouseButton::Left, on_click)
         .child(div().min_w_0().truncate().child(value_label.to_string()))
         .child(icon("chevron-down", px(16.0), theme.text_muted))
 }
@@ -556,7 +556,7 @@ pub fn dropdown_panel(
             .rounded_md()
             .cursor_pointer()
             .text_size(px(13.5))
-            .on_click(handler);
+            .on_mouse_up(MouseButton::Left, handler);
         row = if selected {
             row.bg(theme.accent_soft)
                 .text_color(theme.accent)

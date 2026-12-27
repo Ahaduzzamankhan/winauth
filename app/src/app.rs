@@ -153,7 +153,7 @@ pub struct WinAuthApp {
     pub theme: Theme,
     system_animations: bool,
     pub settings: UiSettings,
-    busy: bool,
+    pub(crate) busy: bool,
 
     pub(crate) unlock_field: Entity<TextField>,
     pub(crate) setup_password_field: Entity<TextField>,
@@ -438,14 +438,16 @@ impl WinAuthApp {
         let Some(store) = &self.store else { return };
         let _ = store.set_setting(
             "auto_lock_secs",
-            self.settings
+            &self
+                .settings
                 .auto_lock_secs
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| "never".into()),
         );
         let _ = store.set_setting(
             "clipboard_clear_secs",
-            self.settings
+            &self
+                .settings
                 .clipboard_clear_secs
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| "never".into()),
@@ -793,15 +795,19 @@ impl WinAuthApp {
         let Some(target) = target else { return };
         self.accounts.swap(index, target);
         let now = unix_now();
-        let mut first_error: Option<String> = None;
+        let mut changed: Vec<Account> = Vec::new();
         for (order, account) in self.accounts.iter_mut().enumerate() {
             let new_order = order as i64;
             if account.sort_order != new_order {
                 account.sort_order = new_order;
                 account.updated_at = now;
-                if let Err(e) = self.persist_account(&account.clone()) {
-                    first_error.get_or_insert(e);
-                }
+                changed.push(account.clone());
+            }
+        }
+        let mut first_error: Option<String> = None;
+        for account in &changed {
+            if let Err(e) = self.persist_account(account) {
+                first_error.get_or_insert(e);
             }
         }
         if let Some(e) = first_error {
@@ -914,21 +920,17 @@ impl WinAuthApp {
     // ---- security page actions -----------------------------------------------------
 
     pub fn verify_vault_integrity(&mut self, cx: &mut Context<Self>) {
-        let Some((store_key, key)) = (
-            self.store.as_ref().map(|_| ()),
-            self.vault_key.as_ref().map(|k| k.as_slice().to_vec()),
-        ) else {
+        let Some(store) = self.store.as_ref() else {
             self.security.integrity_status = Some("Vault is locked.".into());
             cx.notify();
             return;
         };
-        let _ = store_key;
-        let Some(key) = key else { return };
-        let result = self
-            .store
-            .as_ref()
-            .expect("store checked above")
-            .verify_integrity(&key);
+        let Some(key) = self.vault_key.as_ref().map(|k| k.as_slice().to_vec()) else {
+            self.security.integrity_status = Some("Vault is locked.".into());
+            cx.notify();
+            return;
+        };
+        let result = store.verify_integrity(&key);
         self.security.integrity_status = Some(match result {
             Ok(count) => format!("Integrity verified — {count} account(s) decrypted and checked."),
             Err(e) => format!("Integrity check failed: {e}"),
@@ -1056,6 +1058,7 @@ impl WinAuthApp {
         self.backup.export_error = None;
         self.backup.export_status = None;
         let count = selected.len();
+        let path_display = path.display().to_string();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -1076,8 +1079,7 @@ impl WinAuthApp {
                 match result {
                     Ok(()) => {
                         app.backup.export_status = Some(format!(
-                            "Encrypted backup created for {count} account(s): {}",
-                            path.display()
+                            "Encrypted backup created for {count} account(s): {path_display}"
                         ));
                         app.clear_sensitive_on_render = true;
                     }
@@ -1406,11 +1408,14 @@ impl WinAuthApp {
             .cursor_pointer()
             .hover(move |style| style.bg(hover_bg))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .on_click(cx.listener(move |_this, _event, window, _cx| match cmd {
-                WindowCmd::Minimize => window.minimize_window(),
-                WindowCmd::Zoom => window.zoom_window(),
-                WindowCmd::Close => window.remove_window(),
-            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(move |_this, _event, window, _cx| match cmd {
+                    WindowCmd::Minimize => window.minimize_window(),
+                    WindowCmd::Zoom => window.zoom_window(),
+                    WindowCmd::Close => window.remove_window(),
+                }),
+            )
             .child(components::icon(icon_name, px(15.0), theme.text_secondary))
     }
 }

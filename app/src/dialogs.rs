@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use gpui::{
     div, ease_out_quint, img, prelude::*, px, Animation, AnimationExt as _, AnyElement, Context,
-    Entity, FontWeight, Hsla, Image, ImageSource, InteractiveElement as _, ParentElement as _,
-    Styled as _, Window,
+    Entity, FontWeight, Hsla, Image, ImageSource, InteractiveElement as _, MouseButton,
+    ParentElement as _, Styled as _, Window,
 };
 use uuid::Uuid;
 use winauth_core::{
@@ -57,7 +57,7 @@ pub struct AddAccountState {
 
 impl AddAccountState {
     fn new(cx: &mut Context<WinAuthApp>, tab: AddTab) -> Self {
-        let make = |config: TextFieldConfig| cx.new(|cx| TextField::new(cx, config));
+        let mut make = |config: TextFieldConfig| cx.new(|cx| TextField::new(cx, config));
         Self {
             tab,
             issuer_field: make(TextFieldConfig::text("e.g. GitHub")),
@@ -227,7 +227,7 @@ pub fn candidate_row(
 
 fn segmented_button<H>(theme: Theme, label: &str, active: bool, on_click: H) -> impl IntoElement
 where
-    H: Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static,
+    H: Fn(&gpui::MouseUpEvent, &mut Window, &mut gpui::App) + 'static,
 {
     div()
         .flex_1()
@@ -249,7 +249,7 @@ where
             theme.text_secondary
         })
         .hover(move |style| style.bg(theme.surface_hover))
-        .on_click(on_click)
+        .on_mouse_up(MouseButton::Left, on_click)
         .child(label.to_string())
 }
 
@@ -451,13 +451,16 @@ impl WinAuthApp {
             .justify_center()
             .px_6()
             .py_6()
-            .on_click(cx.listener(|this, _event, _window, cx| {
-                this.close_dialog(cx);
-            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _event, _window, cx| {
+                    this.close_dialog(cx);
+                }),
+            )
             .child(
                 div()
                     .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(|_, _, cx| cx.stop_propagation())
+                    .on_mouse_up(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(panel)
                     .with_animation(
                         "dialog-open",
@@ -523,6 +526,7 @@ impl WinAuthApp {
                     .flex_col()
                     .gap_4()
                     .p_5()
+                    .id("dialog-scroll")
                     .overflow_y_scroll()
                     .child(body),
             )
@@ -586,13 +590,16 @@ impl WinAuthApp {
                         theme.text_secondary
                     })
                     .hover(move |style| style.bg(theme.surface_hover))
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        if let Some(Dialog::Add(s)) = &mut this.dialog {
-                            s.tab = tab;
-                            s.error = None;
-                        }
-                        cx.notify();
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            if let Some(Dialog::Add(s)) = &mut this.dialog {
+                                s.tab = tab;
+                                s.error = None;
+                            }
+                            cx.notify();
+                        }),
+                    )
                     .child(components::icon(
                         icon_name,
                         px(15.0),
@@ -703,12 +710,15 @@ impl WinAuthApp {
                     } else {
                         theme.elevated
                     })
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        if let Some(Dialog::Add(s)) = &mut this.dialog {
-                            s.icon_color = color_owned.clone();
-                        }
-                        cx.notify();
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            if let Some(Dialog::Add(s)) = &mut this.dialog {
+                                s.icon_color = color_owned.clone();
+                            }
+                            cx.notify();
+                        }),
+                    )
                     .child(dot),
             );
         }
@@ -1543,12 +1553,15 @@ impl WinAuthApp {
                     } else {
                         theme.elevated
                     })
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        if let Some(Dialog::Details(s)) = &mut this.dialog {
-                            s.icon_color = color_owned.clone();
-                        }
-                        cx.notify();
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            if let Some(Dialog::Details(s)) = &mut this.dialog {
+                                s.icon_color = color_owned.clone();
+                            }
+                            cx.notify();
+                        }),
+                    )
                     .child(dot),
             );
         }

@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use gpui::{
     div, ease_out_quint, prelude::*, px, Animation, AnimationExt as _, AnyElement, Context, Entity,
-    FontWeight, InteractiveElement as _, ParentElement as _, Render as _, Styled as _, Window,
+    FontWeight, InteractiveElement as _, MouseButton, ParentElement as _, Render as _, Styled as _,
+    Window,
 };
 use uuid::Uuid;
 use winauth_core::{format_code_for_display, totp_window, Account, AccountKind};
@@ -192,7 +193,7 @@ impl WinAuthApp {
             (
                 "qr",
                 "Import in seconds",
-                "Import accounts from QR code images or migration codes â€” no camera required.",
+                "Import accounts from QR code images or migration codes — no camera required.",
             ),
             (
                 "clock",
@@ -230,7 +231,7 @@ impl WinAuthApp {
                     .text_color(theme.text_secondary)
                     .child(
                         "WinAuth is a fast, minimalist authenticator for Windows. \
-                         Set a master password once â€” your accounts stay encrypted on this device.",
+                         Set a master password once — your accounts stay encrypted on this device.",
                     ),
             );
 
@@ -310,9 +311,7 @@ impl WinAuthApp {
                     .mt_4()
                     .text_size(px(12.0))
                     .text_color(theme.text_muted)
-                    .child(
-                        "Open source Â· No account needed Â· Your data never leaves this device",
-                    ),
+                    .child("Open source · No account needed · Your data never leaves this device"),
             );
 
         div()
@@ -322,6 +321,7 @@ impl WinAuthApp {
             .justify_center()
             .px_6()
             .py_8()
+            .id("welcome-scroll")
             .overflow_y_scroll()
             .child(column)
     }
@@ -342,6 +342,7 @@ impl WinAuthApp {
             .justify_center()
             .px_6()
             .py_8()
+            .id("auth-scroll")
             .overflow_y_scroll()
             .child(
                 div()
@@ -459,7 +460,7 @@ impl WinAuthApp {
                     .flex_row()
                     .items_start()
                     .gap_2()
-                    .on_click(cx.listener(|this, _event, _window, cx| {
+                    .on_mouse_up(MouseButton::Left, cx.listener(|this, _event, _window, cx| {
                         this.setup_windows_unlock = !this.setup_windows_unlock;
                         cx.notify();
                     }))
@@ -484,7 +485,7 @@ impl WinAuthApp {
             .child(components::primary_button(
                 theme,
                 if self.is_busy() {
-                    "Creating vaultâ€¦"
+                    "Creating vault…"
                 } else {
                     "Create vault"
                 },
@@ -559,7 +560,7 @@ impl WinAuthApp {
         card = card.child(components::primary_button(
             theme,
             if self.is_busy() {
-                "Verifyingâ€¦"
+                "Verifying…"
             } else {
                 "Unlock vault"
             },
@@ -656,12 +657,15 @@ impl WinAuthApp {
                     .text_size(px(13.5))
                     .text_color(fg)
                     .hover(move |style| style.bg(theme.surface_hover))
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        this.page = page;
-                        this.account_menu_open = None;
-                        this.open_select = None;
-                        cx.notify();
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            this.page = page;
+                            this.account_menu_open = None;
+                            this.open_select = None;
+                            cx.notify();
+                        }),
+                    )
                     .child(components::icon(page.icon(), px(17.0), icon_color))
                     .child(page.label()),
             );
@@ -792,9 +796,12 @@ impl WinAuthApp {
                         theme.surface
                     })
                     .hover(move |style| style.bg(theme.surface_hover))
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        this.set_theme_mode(mode, cx);
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            this.set_theme_mode(mode, cx);
+                        }),
+                    )
                     .child(components::icon(
                         icon_name,
                         px(15.0),
@@ -821,20 +828,25 @@ impl WinAuthApp {
             Page::About => self.render_about(cx).into_any_element(),
         };
         let anim_id = format!("page-{page:?}");
-        div().flex_1().min_h_0().overflow_y_scroll().child(
-            div().px_8().py_6().flex().flex_col().gap_5().child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_5()
-                    .child(content)
-                    .with_animation(
-                        anim_id.clone(),
-                        Animation::new(self.anim_ms(190)).with_easing(ease_out_quint()),
-                        |this, delta| this.opacity(delta),
-                    ),
-            ),
-        )
+        div()
+            .flex_1()
+            .min_h_0()
+            .id("main-scroll")
+            .overflow_y_scroll()
+            .child(
+                div().px_8().py_6().flex().flex_col().gap_5().child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_5()
+                        .child(content)
+                        .with_animation(
+                            anim_id.clone(),
+                            Animation::new(self.anim_ms(190)).with_easing(ease_out_quint()),
+                            |this, delta| this.opacity(delta),
+                        ),
+                ),
+            )
     }
 
     fn page_header(
@@ -1214,7 +1226,7 @@ impl WinAuthApp {
         let subtitle = if favorites_only {
             format!("{} favorite account(s)", filtered.len())
         } else {
-            format!("{} account(s) Â· press Ctrl+K to search", filtered.len())
+            format!("{} account(s) · press Ctrl+K to search", filtered.len())
         };
 
         let actions = div()
@@ -1411,9 +1423,12 @@ impl WinAuthApp {
                     .items_center()
                     .gap_3()
                     .cursor_pointer()
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        this.copy_account(id, cx);
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            this.copy_account(id, cx);
+                        }),
+                    )
                     .child(
                         div()
                             .font_family(FONT_MONO)
@@ -1457,9 +1472,9 @@ impl WinAuthApp {
         let (remaining, fraction) = totp_window(now, account.period_secs);
         let meta_label = match account.kind {
             AccountKind::Totp => {
-                format!("TOTP Â· {}s Â· {}", account.period_secs, account.algorithm)
+                format!("TOTP · {}s · {}", account.period_secs, account.algorithm)
             }
-            AccountKind::Hotp => format!("HOTP Â· counter {}", account.counter),
+            AccountKind::Hotp => format!("HOTP · counter {}", account.counter),
         };
         card = card.child(
             div()
@@ -1535,7 +1550,7 @@ impl WinAuthApp {
                 ("copy", "Copy setup link", false, theme.text_secondary),
                 ("arrow-up", "Move earlier", is_first, theme.text_secondary),
                 ("arrow-down", "Move later", is_last, theme.text_secondary),
-                ("trash", "Delete accountâ€¦", false, theme.danger),
+                ("trash", "Delete account…", false, theme.danger),
             ];
             for (pos, (icon_name, label, disabled, color)) in items.into_iter().enumerate() {
                 let item = div()
@@ -1550,18 +1565,21 @@ impl WinAuthApp {
                     .text_size(px(13.0))
                     .text_color(if disabled { theme.text_muted } else { color })
                     .hover(move |style| style.bg(theme.surface_hover))
-                    .on_click(cx.listener(move |this, _event, window, cx| {
-                        if disabled {
-                            return;
-                        }
-                        match pos {
-                            0 => this.open_account_details(id, false, window, cx),
-                            1 => this.copy_otpauth_uri(id, cx),
-                            2 => this.move_account(id, true, cx),
-                            3 => this.move_account(id, false, cx),
-                            _ => this.open_account_details(id, true, window, cx),
-                        }
-                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(move |this, _event, window, cx| {
+                            if disabled {
+                                return;
+                            }
+                            match pos {
+                                0 => this.open_account_details(id, false, window, cx),
+                                1 => this.copy_otpauth_uri(id, cx),
+                                2 => this.move_account(id, true, cx),
+                                3 => this.move_account(id, false, cx),
+                                _ => this.open_account_details(id, true, window, cx),
+                            }
+                        }),
+                    )
                     .child(components::icon(icon_name, px(15.0), color))
                     .child(label);
                 menu = menu.child(item);
@@ -1679,11 +1697,8 @@ impl WinAuthApp {
                 .gap_2()
                 .child(self.kv_row("Status", "Unlocked"))
                 .child(self.kv_row("Encryption", "XChaCha20-Poly1305 (24-byte nonce, AEAD)"))
-                .child(self.kv_row(
-                    "Key derivation",
-                    "Argon2id Â· 64 MiB Â· 3 passes Â· 4 lanes",
-                ))
-                .child(self.kv_row("Created", created.as_deref().unwrap_or("â€”")))
+                .child(self.kv_row("Key derivation", "Argon2id · 64 MiB · 3 passes · 4 lanes"))
+                .child(self.kv_row("Created", created.as_deref().unwrap_or("—")))
                 .child(self.kv_row("Accounts", &count.to_string())),
         )
         .child(
@@ -1746,7 +1761,7 @@ impl WinAuthApp {
             password_card.child(div().flex().flex_row().child(components::primary_button(
                 theme,
                 if self.is_busy() {
-                    "Applyingâ€¦"
+                    "Applying…"
                 } else {
                     "Change password"
                 },
@@ -1817,7 +1832,7 @@ impl WinAuthApp {
             .child(self.select_control(
                 "clipboard_clear",
                 "Clear copied codes",
-                "After copying a code, the clipboard is cleared â€” but only if it still contains that code.",
+                "After copying a code, the clipboard is cleared — but only if it still contains that code.",
                 "clipboard",
                 CLIPBOARD_OPTIONS[self.clipboard_index()].0,
                 &CLIPBOARD_OPTIONS.map(|o| o.0),
@@ -1875,6 +1890,7 @@ impl WinAuthApp {
 
         let mut export_list = div()
             .h(px(208.0))
+            .id("export-scroll")
             .overflow_y_scroll()
             .rounded_lg()
             .border_1()
@@ -1951,7 +1967,7 @@ impl WinAuthApp {
                                     .truncate()
                                     .whitespace_nowrap()
                                     .child(format!(
-                                        "{} Â· {}",
+                                        "{} · {}",
                                         account.account_name,
                                         account.kind.as_str().to_uppercase()
                                     )),
@@ -2014,7 +2030,7 @@ impl WinAuthApp {
         export_card = export_card.child(div().flex().flex_row().child(components::primary_button(
             theme,
             if self.is_busy() {
-                "Creating backupâ€¦"
+                "Creating backup…"
             } else {
                 "Create encrypted backup"
             },
@@ -2046,7 +2062,7 @@ impl WinAuthApp {
                 .gap_3()
                 .child(components::secondary_button(
                     theme,
-                    "Choose backup fileâ€¦",
+                    "Choose backup file…",
                     Some("upload"),
                     false,
                     cx.listener(|this, _event, _window, cx| {
@@ -2099,7 +2115,7 @@ impl WinAuthApp {
             components::secondary_button(
                 theme,
                 if self.is_busy() {
-                    "Decryptingâ€¦"
+                    "Decrypting…"
                 } else {
                     "Decrypt & preview"
                 },
@@ -2118,7 +2134,7 @@ impl WinAuthApp {
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text_primary)
                     .child(format!(
-                        "{} account(s) in backup â€” choose what to import",
+                        "{} account(s) in backup — choose what to import",
                         self.backup.import_candidates.len()
                     )),
             );
@@ -2156,7 +2172,7 @@ impl WinAuthApp {
             ))
             .child(export_card)
             .child(restore_card)
-            .child(components::info_banner(theme, "Store backups somewhere safe and remember the backup password â€” it cannot be recovered. A backup can only be opened with its own password, independent of your master password."))
+            .child(components::info_banner(theme, "Store backups somewhere safe and remember the backup password — it cannot be recovered. A backup can only be opened with its own password, independent of your master password."))
     }
 
     // ---- settings -----------------------------------------------------------------------------
@@ -2187,9 +2203,12 @@ impl WinAuthApp {
             })
             .cursor_pointer()
             .hover(move |style| style.bg(theme.surface_hover))
-            .on_click(cx.listener(move |this, _event, _window, cx| {
-                this.set_theme_mode(mode, cx);
-            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(move |this, _event, _window, cx| {
+                    this.set_theme_mode(mode, cx);
+                }),
+            )
             .child(
                 div()
                     .size(px(34.0))
@@ -2265,7 +2284,7 @@ impl WinAuthApp {
                 ThemeMode::Dark,
                 "moon",
                 "Dark",
-                "Deep charcoal interface â€” the default and easiest on the eyes at night.",
+                "Deep charcoal interface — the default and easiest on the eyes at night.",
                 cx,
             ))
             .child(self.theme_option_row(
@@ -2300,7 +2319,7 @@ impl WinAuthApp {
             .child(self.select_control(
                 "clipboard_clear",
                 "Clear copied codes",
-                "Automatically clear a copied code â€” only if the clipboard still holds it.",
+                "Automatically clear a copied code — only if the clipboard still holds it.",
                 "clipboard",
                 CLIPBOARD_OPTIONS[self.clipboard_index()].0,
                 &CLIPBOARD_OPTIONS.map(|o| o.0),
@@ -2330,10 +2349,10 @@ impl WinAuthApp {
         .flex_col()
         .gap_4()
         .child(self.kv_row("Database", &self.data_path.display().to_string()))
-        .child(self.kv_row("Format", "SQLite Â· WAL Â· schema v1"))
+        .child(self.kv_row("Format", "SQLite · WAL · schema v1"))
         .child(self.kv_row(
             "Plaintext on disk",
-            "Settings and vault metadata only â€” never secrets or codes",
+            "Settings and vault metadata only — never secrets or codes",
         ));
         storage_card = storage_card.child(
             div()
@@ -2406,7 +2425,7 @@ impl WinAuthApp {
             (
                 "settings",
                 "Built with",
-                "Rust Â· GPUI Â· SQLite Â· Argon2id",
+                "Rust · GPUI · SQLite · Argon2id",
                 None,
             ),
         ];
@@ -2447,9 +2466,12 @@ impl WinAuthApp {
                         .child(value),
                 );
             if let Some(url) = url {
-                row = row.on_click(cx.listener(move |_this, _event, _window, cx| {
-                    cx.open_url(url);
-                }));
+                row = row.on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(move |_this, _event, _window, cx| {
+                        cx.open_url(url);
+                    }),
+                );
             }
             if pos > 0 {
                 row = row.border_t_1().border_color(theme.border);
@@ -2493,7 +2515,7 @@ impl WinAuthApp {
                     .text_color(theme.text_secondary)
                     .child(
                         "A secure, minimalist native Windows authenticator built with Rust and GPUI. \
-                         TOTP and HOTP, encrypted storage, QR imports and encrypted backups â€” fully offline.",
+                         TOTP and HOTP, encrypted storage, QR imports and encrypted backups — fully offline.",
                     ),
             )
             .child(links)
@@ -2503,7 +2525,7 @@ impl WinAuthApp {
                     .text_size(px(12.0))
                     .text_color(theme.text_muted)
                     .child(format!(
-                        "Â© {} WinAuth contributors Â· MIT License Â· Windows 10 & 11 (64-bit)",
+                        "© {} WinAuth contributors · MIT License · Windows 10 & 11 (64-bit)",
                         format_date(unix_now())
                             .rsplit(' ')
                             .next()
