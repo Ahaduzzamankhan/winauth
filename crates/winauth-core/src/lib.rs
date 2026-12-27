@@ -9,7 +9,7 @@ pub mod otpauth;
 
 use std::fmt;
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;
 use sha2::{Sha256, Sha512};
 use uuid::Uuid;
@@ -265,19 +265,19 @@ pub fn hotp_code(secret: &[u8], counter: u64, digits: u8, algorithm: OtpAlgorith
         let msg = counter.to_be_bytes();
         let truncated = match algorithm {
             OtpAlgorithm::Sha1 => {
-                let mut mac = <Hmac<Sha1> as Mac>::new_from_slice(secret)
+                let mut mac = <Hmac<Sha1> as KeyInit>::new_from_slice(secret)
                     .expect("HMAC accepts keys of any length");
                 mac.update(&msg);
                 truncate_dynamic(&mac.finalize().into_bytes())
             }
             OtpAlgorithm::Sha256 => {
-                let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(secret)
+                let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(secret)
                     .expect("HMAC accepts keys of any length");
                 mac.update(&msg);
                 truncate_dynamic(&mac.finalize().into_bytes())
             }
             OtpAlgorithm::Sha512 => {
-                let mut mac = <Hmac<Sha512> as Mac>::new_from_slice(secret)
+                let mut mac = <Hmac<Sha512> as KeyInit>::new_from_slice(secret)
                     .expect("HMAC accepts keys of any length");
                 mac.update(&msg);
                 truncate_dynamic(&mac.finalize().into_bytes())

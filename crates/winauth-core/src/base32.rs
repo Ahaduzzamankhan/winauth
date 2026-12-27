@@ -69,7 +69,7 @@ pub fn decode(input: &str) -> CoreResult<Vec<u8>> {
 
 /// Encode bytes as unpadded upper-case Base32 (the form used in otpauth URIs).
 pub fn encode(data: &[u8]) -> String {
-    let mut out = String::with_capacity(data.len().mul_ceil(8).div_ceil(5));
+    let mut out = String::with_capacity(data.len().saturating_mul(8).div_ceil(5));
     for chunk in data.chunks(5) {
         let mut buffer: u64 = 0;
         for &b in chunk {
