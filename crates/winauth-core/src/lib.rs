@@ -252,7 +252,7 @@ pub fn find_duplicate<'a>(
 
 fn truncate_dynamic(mac: &[u8]) -> u32 {
     debug_assert!(mac.len() >= 20);
-    let offset = (mac[19] & 0x0f) as usize;
+    let offset = (mac[mac.len() - 1] & 0x0f) as usize;
     ((mac[offset] as u32 & 0x7f) << 24)
         | ((mac[offset + 1] as u32) << 16)
         | ((mac[offset + 2] as u32) << 8)
@@ -349,11 +349,11 @@ mod tests {
         let secret = b"12345678901234567890";
         let cases = [
             (59u64, "94287082"),
-            (1_111_111_109, "46119246"),
-            (1_111_111_111, "90693936"),
+            (1_111_111_109, "07081804"),
+            (1_111_111_111, "14050471"),
             (1_234_567_890, "89005924"),
             (2_000_000_000, "69279037"),
-            (20_000_000_000, "35313082"),
+            (20_000_000_000, "65353130"),
         ];
         for (ts, want) in cases {
             assert_eq!(
