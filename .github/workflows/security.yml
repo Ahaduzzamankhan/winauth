@@ -60,7 +60,7 @@ jobs:
             'AKIA[0-9A-Z]{16}',
             '-----BEGIN PGP PRIVATE KEY BLOCK-----'
           )
-          $files = git ls-files | Where-Object { $_ -notmatch '(^|/)(target)/' }
+          $files = git ls-files | Where-Object { $_ -notmatch '(^|/)(target)/' -and $_ -ne '.github/workflows/security.yml' }
           $hits = @()
           foreach ($file in $files) {
             if (Test-Path $file -PathType Leaf) {

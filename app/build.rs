@@ -10,7 +10,7 @@ use std::path::PathBuf;
 fn main() {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let svg_path = manifest_dir.join("../assets/icon/winauth.svg");
-    let out_dir = PathBuf::from(env!("OUT_DIR"));
+    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR set by Cargo"));
     println!("cargo:rerun-if-changed={}", svg_path.display());
     println!("cargo:rerun-if-changed=build.rs");
 

@@ -42,7 +42,7 @@ pub fn decode(input: &str) -> CoreResult<Vec<u8>> {
     // Valid unpadded lengths mod 8 are 0, 2, 4, 5 and 7.
     match values.len() % 8 {
         0 | 2 | 4 | 5 | 7 => {}
-        rem => {
+        _rem => {
             return Err(CoreError::InvalidBase32(format!(
                 "invalid length: {} data characters is not a valid Base32 length",
                 values.len()
