@@ -797,7 +797,7 @@ impl Element for TextElement {
         let font_size = style.font_size.to_pixels(window.rem_size());
         let line = window
             .text_system()
-            .shape_line(display_text, font_size, &runs, None);
+            .shape_line(display_text.into(), font_size, &runs, None);
 
         let display_cursor = input.real_to_display_byte(cursor);
         let cursor_pos = line.x_for_index(display_cursor);
