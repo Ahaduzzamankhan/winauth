@@ -39,7 +39,10 @@ fn main() {
     // Also drop a copy next to the sources during CI so the artifact set can
     // pick it up as assets/icon/winauth.ico if desired. (Not required.)
     let rc_path = out_dir.join("winauth.rc");
-    let rc = format!("1 ICON \"{}\"\n", ico_path.display());
+    // RC.EXE interprets backslashes in paths (e.g. \target becomes a tab),
+    // so always write the icon path with forward slashes.
+    let ico_rc_path = ico_path.display().to_string().replace('\\', "/");
+    let rc = format!("1 ICON \"{ico_rc_path}\"\n");
     std::fs::write(&rc_path, rc).expect("write rc file");
 
     embed_resource::compile(&rc_path, embed_resource::ParamsIncludeDirs([out_dir]))
