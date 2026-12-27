@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build & publish Windows x64 release
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - name: Cache Cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('Cargo.toml', 'app/Cargo.toml', 'crates/*/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      - name: Run tests before release
+        run: cargo test --workspace
+      - name: Build release binary
+        run: cargo build --release -p winauth
+      - name: Prepare release assets
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_NAME -like 'v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0-dev' }
+          $zipName = "winauth-$version-windows-x64-portable.zip"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/winauth.exe dist/
+          Copy-Item LICENSE dist/
+          Copy-Item README.md dist/
+          Copy-Item CHANGELOG.md dist/
+          # Icon generated from the SVG master by the build script (resvg/usvg).
+          New-Item -ItemType Directory -Force dist/assets/icon | Out-Null
+          Copy-Item assets/icon/winauth.svg dist/assets/icon/
+          $ico = Get-ChildItem -Recurse -Filter winauth.ico target/release/build -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($ico) { Copy-Item $ico.FullName dist/assets/icon/winauth.ico }
+          $logo = Get-ChildItem -Recurse -Filter winauth-logo-256.png target/release/build -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($logo) { Copy-Item $logo.FullName dist/assets/icon/winauth-logo-256.png }
+          Compress-Archive -Path dist/* -DestinationPath $zipName -Force
+          $lines = @()
+          foreach ($f in @('dist/winauth.exe', $zipName, 'dist/assets/icon/winauth.ico')) {
+            if (Test-Path $f) {
+              $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+              $lines += "$hash  $(Split-Path $f -Leaf)"
+            }
+          }
+          $lines | Out-File -Encoding ascii SHA256SUMS.txt
+          "ZIP_NAME=$zipName" | Out-File -Encoding ascii -Append $env:GITHUB_ENV
+          "VERSION=$version" | Out-File -Encoding ascii -Append $env:GITHUB_ENV
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: winauth-release-${{ env.VERSION }}
+          path: |
+            ${{ env.ZIP_NAME }}
+            SHA256SUMS.txt
+            dist/winauth.exe
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          name: WinAuth ${{ env.VERSION }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            ${{ env.ZIP_NAME }}
+            SHA256SUMS.txt
+            dist/winauth.exe

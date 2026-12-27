@@ -1,0 +1,77 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly audit (Tuesdays 06:00 UTC).
+    - cron: "0 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    name: Dependency audit (cargo-audit)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - name: Audit dependencies
+        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  secret-scan:
+    name: Secret scan (pattern sweep)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Scan tracked files for credential-shaped material
+        shell: pwsh
+        run: |
+          $patterns = @(
+            'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY',
+            'ghp_[A-Za-z0-9]{20,}',
+            'github_pat_[A-Za-z0-9_]{20,}',
+            'AKIA[0-9A-Z]{16}',
+            '-----BEGIN PGP PRIVATE KEY BLOCK-----'
+          )
+          $files = git ls-files | Where-Object { $_ -notmatch '(^|/)(target)/' }
+          $hits = @()
+          foreach ($file in $files) {
+            if (Test-Path $file -PathType Leaf) {
+              $content = Get-Content $file -Raw -ErrorAction SilentlyContinue
+              foreach ($pattern in $patterns) {
+                if ($content -match $pattern) { $hits += "$file :: $pattern" }
+              }
+            }
+          }
+          if ($hits.Count -gt 0) {
+            $hits | ForEach-Object { Write-Output "HIT: $_" }
+            throw "Potential secret material found in tracked files."
+          }
+          Write-Output "No credential-shaped material found."

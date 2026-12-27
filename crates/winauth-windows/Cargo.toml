@@ -1,0 +1,17 @@
+[package]
+name = "winauth-windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Windows platform integration for WinAuth: DPAPI, Credential Manager, system theme and animation preferences"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Credentials",
+    "Win32_System_Registry",
+    "Win32_UI_WindowsAndMessaging",
+] }
+thiserror.workspace = true

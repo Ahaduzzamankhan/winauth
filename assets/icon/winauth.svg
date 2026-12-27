@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="WinAuth">
+  <title>WinAuth</title>
+  <defs>
+    <linearGradient id="bg" x1="32" y1="16" x2="480" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="0.52" stop-color="#2F7CF6"/>
+      <stop offset="1" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="256" y1="16" x2="256" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Fixed brand tile: electric blue to indigo in both themes -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#sheen)"/>
+  <rect x="17.5" y="17.5" width="477" height="477" rx="106.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="3"/>
+  <!-- accent orbit arc -->
+  <path d="M350 92a168 168 0 0 1 70 70" fill="none" stroke="#BFDBFE" stroke-width="20" stroke-linecap="round"/>
+  <!-- shield -->
+  <path d="M256 104 L388 150 V262 C388 346 334 396 256 424 C178 396 124 346 124 262 V150 Z" fill="none" stroke="#FFFFFF" stroke-width="27" stroke-linejoin="round"/>
+  <!-- keyhole -->
+  <circle cx="256" cy="240" r="35" fill="#FFFFFF"/>
+  <path d="M236 262 L276 262 L292 326 L220 326 Z" fill="#FFFFFF"/>
+  <circle cx="256" cy="240" r="11" fill="#2F7CF6"/>
+  <!-- status dot -->
+  <circle cx="352" cy="176" r="11" fill="#DBEAFE"/>
+</svg>

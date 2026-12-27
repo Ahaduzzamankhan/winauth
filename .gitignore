@@ -1,0 +1,26 @@
+# Rust
+/target/
+**/target/
+Cargo.lock
+*.rs.bk
+
+# Local vault data & secrets — never commit
+*.db
+*.db-wal
+*.db-shm
+*.winauth-backup
+winauth/vault.db
+vault.db
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Misc
+*.log
+dist/
+.air/
